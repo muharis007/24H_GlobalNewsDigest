@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   }
 
   // Limit context and question size
-  const safeContext = context.slice(0, 16_000);
+  const safeContext = context.slice(0, 28_000);
   const safeQuestion = question.slice(0, 500);
 
   try {

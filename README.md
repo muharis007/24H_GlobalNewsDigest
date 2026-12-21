@@ -54,7 +54,7 @@ Built with Next.js 14, TypeScript, Leaflet, Tailwind CSS, and Upstash Redis.
 | Language | TypeScript |
 | Styling | Tailwind CSS 3.4 |
 | Map | Leaflet, OpenStreetMap tiles (configurable) |
-| AI | Llama 3.3 70B on Cloudflare Workers AI (free plan) |
+| AI | Llama 3.3 70B (summaries, chat) and Gemma 4 (translation) on Cloudflare Workers AI (free plan) |
 | Cache | Upstash Redis |
 | RSS | rss-parser |
 | Streaming | Server-Sent Events (ReadableStream) |

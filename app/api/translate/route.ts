@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { LlmError, runText } from "@/lib/llm";
+import { LlmError, runText, TRANSLATION_MODEL } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -22,7 +22,8 @@ export async function POST(request: Request) {
 
   try {
     const translated = await runText({
-      system: `Translate the user's text into ${language}. Return only the translation. Do not add, explain or leave out anything.`,
+      system: `Translate the user's text into ${language}. Return only the translation. Do not add, explain or leave out anything. Translate every line and keep the line breaks.`,
+      model: TRANSLATION_MODEL,
       user: text.slice(0, 2000),
       maxTokens: 900,
     });

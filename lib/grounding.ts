@@ -11,6 +11,11 @@ const NUMBER_WORDS: Record<string, string> = {
 // Capitalised words that carry no factual claim of their own
 const IGNORED = new Set(["i", "the", "a", "an", "mr", "mrs", "ms", "dr"]);
 
+// Words that often open a sentence just before a real name, as in "Meanwhile Israel..."
+const OPENERS = new Set(
+  "additionally after also although amid and as at before both but by during for former from furthermore however in meanwhile moreover on other separately several since some two three while with".split(" ")
+);
+
 const normalize = (text: string) =>
   text.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/(\d),(?=\d{3})/g, "$1");
 
@@ -27,7 +32,8 @@ function namesIn(text: string): string[] {
     const words = sentence.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [];
     words.forEach((word, i) => {
       const isName = /^\p{Lu}/u.test(word);
-      const startsName = i === 0 && /^\p{Lu}/u.test(words[1] ?? "");
+      const startsName =
+        i === 0 && /^\p{Lu}/u.test(words[1] ?? "") && !sentence.startsWith(`${word},`) && !OPENERS.has(word.toLowerCase());
       if (isName && (i > 0 || startsName) && !IGNORED.has(word.toLowerCase())) names.push(word);
     });
   }
@@ -63,4 +69,26 @@ export function findUnsupported(text: string, source: string, knownTerms: string
   }
 
   return problems;
+}
+
+const COMMON_WORDS = new Set(
+  "about after also amid been before being between could during from have having into more most over said says some such than that their them then there these they this those through under were what when where which while will with would".split(" ")
+);
+
+const contentWords = (text: string) =>
+  (normalize(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length >= 4 && !COMMON_WORDS.has(w));
+
+/**
+ * Removes follow-up sentences that mostly use words the source does not, such as "The
+ * situation is expected to worsen". Models add these as filler, and they are often guesses.
+ */
+export function dropPadding(text: string, source: string): string {
+  const stems = new Set(contentWords(source).map((w) => w.slice(0, 5)));
+  return text
+    .split(/(?<=[.!?]["']?)\s+(?=["'\p{Lu}])/u)
+    .filter((sentence, i) => {
+      const words = contentWords(sentence);
+      return i === 0 || words.filter((w) => stems.has(w.slice(0, 5))).length > words.length / 2;
+    })
+    .join(" ");
 }
