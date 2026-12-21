@@ -39,7 +39,7 @@ Built with Next.js 14, TypeScript, Leaflet, Tailwind CSS, and Upstash Redis.
 - **Personalization** — Save favorite categories and countries. Favorites are sorted to the top with a star indicator.
 
 ### Infrastructure
-- **Upstash Redis Caching** — Shared server-side cache via Upstash Redis. 24-hour fresh TTL with 7-day expiry. Stale data served as fallback on API errors. All devices/browsers see the same cached data.
+- **Upstash Redis Caching** — Shared server-side cache via Upstash Redis. 5-hour fresh TTL with 7-day expiry. Stale data served as fallback on API errors. All devices/browsers see the same cached data.
 - **Vercel Cron Jobs** — Automatic background news refresh (configured for once a day) so the cache stays fresh without requiring a visitor to trigger it.
 - **Graceful Degradation** — Stale cache fallback on errors, per-feed resilience via `Promise.allSettled`, original headlines when AI is unavailable, and story deduplication.
 - **Responsive Design** — Mobile sidebar (bottom sheet with grab handle), hamburger menu, and touch-friendly map controls.
