@@ -1,6 +1,8 @@
 "use client";
 
-const SOURCES = ["ARY News", "Geo TV", "Arab News", "BBC News"];
+import { RSS_SOURCES } from "@/lib/sources";
+
+const SOURCES = RSS_SOURCES.map((s) => s.name);
 
 export default function EmptyState() {
   return (

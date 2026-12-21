@@ -6,13 +6,13 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://24-h-global-news-digest.vercel.app"),
   title: "NewsGlobe -- 24H Global News Intelligence",
   description:
-    "AI-powered global news dashboard. Scans ARY News, Geo TV, Arab News & BBC every day, summarizes by country using AI, and displays on an interactive world map.",
+    "AI-powered global news dashboard. Scans 15 news sources from every region, summarizes by country using AI, and displays on an interactive world map.",
   keywords: ["news", "global news", "AI news", "news dashboard", "world news", "news map"],
   authors: [{ name: "Muhammad Haris" }],
   openGraph: {
     title: "NewsGlobe -- 24H Global News Intelligence",
     description:
-      "AI-powered news dashboard that scans 4 sources and organizes global news by country on an interactive map.",
+      "AI-powered news dashboard that scans 15 sources from every region and organizes global news by country on an interactive map.",
     url: "https://24-h-global-news-digest.vercel.app",
     siteName: "NewsGlobe",
     type: "website",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "NewsGlobe -- 24H Global News Intelligence",
     description:
-      "AI-powered news dashboard that scans 4 sources and organizes global news by country on an interactive map.",
+      "AI-powered news dashboard that scans 15 sources from every region and organizes global news by country on an interactive map.",
   },
   robots: {
     index: true,

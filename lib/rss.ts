@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import { RSS_SOURCES } from "@/lib/sources";
 
 const parser = new Parser({
   timeout: 7000,
@@ -7,13 +8,6 @@ const parser = new Parser({
       "Mozilla/5.0 (compatible; NewsGlobe/1.0; +https://newsglobe.vercel.app)",
   },
 });
-
-export const RSS_SOURCES = [
-  { url: "https://arynews.tv/feed/", name: "ARY News" },
-  { url: "https://www.geo.tv/rss/1/1", name: "Geo TV" },
-  { url: "https://www.arabnews.com/rss.xml", name: "Arab News" },
-  { url: "https://feeds.bbci.co.uk/news/rss.xml", name: "BBC News" },
-];
 
 export interface RawHeadline {
   title: string;
@@ -88,10 +82,13 @@ export async function fetchAllFeeds(): Promise<{ items: RawHeadline[]; feedResul
     })
   );
 
+  // Take one headline from each source in turn, so no outlet dominates
+  const feeds = results.map((result) => (result.status === "fulfilled" ? result.value : []));
+  const longest = Math.max(...feeds.map((feed) => feed.length));
   const headlines: RawHeadline[] = [];
-  for (const result of results) {
-    if (result.status === "fulfilled") {
-      headlines.push(...result.value);
+  for (let i = 0; i < longest; i++) {
+    for (const feed of feeds) {
+      if (feed[i]) headlines.push(feed[i]);
     }
   }
 

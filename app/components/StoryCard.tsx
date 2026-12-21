@@ -16,7 +16,6 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 const SOURCE_COLORS: Record<string, string> = {
   "ARY News": "#34d399",
-  "Geo TV": "#60a5fa",
   "Arab News": "#fbbf24",
   "BBC": "#ff3d71",
   "BBC News": "#ff3d71",

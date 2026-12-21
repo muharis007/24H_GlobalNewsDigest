@@ -21,7 +21,7 @@ import { headlinesToNewsData } from "@/lib/headlines";
 // Upper bounds on each request, so a slow backend never leaves the visitor waiting
 const CACHE_TIMEOUT_MS = 4_000;
 const RSS_TIMEOUT_MS = 10_000;
-const SUMMARY_TIMEOUT_MS = 25_000;
+const SUMMARY_TIMEOUT_MS = 45_000;
 
 const Map = dynamic(() => import("./components/Map"), { ssr: false });
 
@@ -53,7 +53,9 @@ export default function Home() {
     setFetchStartedAt(Date.now());
 
     try {
-      // Step 1: Check server-side cache first (Redis) — avoids unnecessary RSS + Gemini calls
+      let hasNews = false;
+
+      // Step 1: Check server-side cache first (Redis) — avoids unnecessary RSS + AI calls
       try {
         const cachedRes = await fetch("/api/news/cached", { signal: AbortSignal.timeout(CACHE_TIMEOUT_MS) });
         if (cachedRes.ok) {
@@ -61,7 +63,8 @@ export default function Home() {
           const cachedData = JSON.parse(cachedText);
           if (cachedData.countries?.length > 0) {
             setData(cachedData);
-            return;
+            hasNews = true;
+            if (cachedData.fresh) return;
           }
         }
       } catch {
@@ -69,53 +72,56 @@ export default function Home() {
       }
 
       // Step 2: No cached data — fetch RSS feeds
-      setLiveStatus("Fetching RSS feeds...");
-      const rssRes = await fetch("/api/rss", { signal: AbortSignal.timeout(RSS_TIMEOUT_MS) });
-      let rssData;
-      try {
-        const rssText = await rssRes.text();
-        rssData = JSON.parse(rssText);
-      } catch {
-        console.error("[NewsGlobe] RSS response not JSON:", rssRes.status);
-        rssData = { error: `Server error (${rssRes.status})`, items: [] };
-      }
+      if (!hasNews) {
+        setLiveStatus("Fetching RSS feeds...");
+        const rssRes = await fetch("/api/rss", { signal: AbortSignal.timeout(RSS_TIMEOUT_MS) });
+        let rssData;
+        try {
+          const rssText = await rssRes.text();
+          rssData = JSON.parse(rssText);
+        } catch {
+          console.error("[NewsGlobe] RSS response not JSON:", rssRes.status);
+          rssData = { error: `Server error (${rssRes.status})`, items: [] };
+        }
 
-      if (rssData.error || !rssData.items || rssData.items.length === 0) {
-        // Build a diagnostic message from feed results
-        const feedInfo = rssData.feedResults
-          ? rssData.feedResults.map((f: { source: string; status: string; error?: string }) =>
-              `${f.source}: ${f.status}${f.error ? ` (${f.error})` : ""}`
-            ).join(", ")
-          : rssData.error || "No items returned";
-        console.error("[NewsGlobe] RSS failed:", feedInfo);
+        if (rssData.error || !rssData.items || rssData.items.length === 0) {
+          // Build a diagnostic message from feed results
+          const feedInfo = rssData.feedResults
+            ? rssData.feedResults.map((f: { source: string; status: string; error?: string }) =>
+                `${f.source}: ${f.status}${f.error ? ` (${f.error})` : ""}`
+              ).join(", ")
+            : rssData.error || "No items returned";
+          console.error("[NewsGlobe] RSS failed:", feedInfo);
 
-        const cached = await fetch("/api/news/cached");
-        if (cached.ok) {
-          const cachedData = await cached.json();
-          if (cachedData.countries?.length > 0) {
-            setData(cachedData);
-            setError("Could not reach news sources. Showing cached data.");
+          const cached = await fetch("/api/news/cached");
+          if (cached.ok) {
+            const cachedData = await cached.json();
+            if (cachedData.countries?.length > 0) {
+              setData(cachedData);
+              setError("Could not reach news sources. Showing cached data.");
+            } else {
+              setError("Could not reach news sources. Check your connection.");
+            }
           } else {
             setError("Could not reach news sources. Check your connection.");
           }
-        } else {
-          setError("Could not reach news sources. Check your connection.");
+          return;
         }
-        return;
+
+        // Show the headlines straight away; AI summaries replace them when ready
+        const headlineData = headlinesToNewsData(rssData.items);
+        setData((current) => current ?? headlineData);
+        setLiveStatus("Showing the latest headlines while AI summaries are prepared...");
+      } else {
+        setLiveStatus("Showing the latest saved news while it is updated...");
       }
 
-      // Show the headlines straight away; AI summaries replace them when ready
-      const headlineData = headlinesToNewsData(rssData.items);
-      setData((current) => current ?? headlineData);
-      setLiveStatus("Showing the latest headlines while AI summaries are prepared...");
-
+      // Step 3: Get AI summaries, shared between all visitors.
       // The server already falls back to cached results, so if this fails the
       // headlines (or the previous data, on a refresh) stay on screen.
       try {
         const summaryRes = await fetch("/api/summarize", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ headlines: rssData.items }),
           signal: AbortSignal.timeout(SUMMARY_TIMEOUT_MS),
         });
         const newsResult = JSON.parse(await summaryRes.text());
