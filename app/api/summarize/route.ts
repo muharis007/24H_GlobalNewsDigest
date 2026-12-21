@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { summarizeNews } from "@/lib/gemini";
+import { summarizeNews, SUMMARY_HEADLINES } from "@/lib/gemini";
 import { getCachedData, getCachedDataStale, setCachedData } from "@/lib/cache";
 import { NewsData, Country, Story } from "@/types/news";
 import { RawHeadline } from "@/lib/rss";
@@ -140,8 +140,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Format headlines for Gemini (cap at 15 to fit within Vercel Hobby 10s limit)
-    const capped = headlines.slice(0, 15);
+    // Format headlines for Gemini
+    const capped = headlines.slice(0, SUMMARY_HEADLINES);
     const formatHeadlines = (items: RawHeadline[]) =>
       items.map((h, i) => `${i + 1}. [${h.source}] ${h.title}\n   ${h.description}`).join("\n\n");
 

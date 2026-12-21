@@ -2,6 +2,9 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const MODEL = "gemini-flash-lite-latest";
 
+/** Enough for about 10 countries; 30 took as long without adding any. */
+export const SUMMARY_HEADLINES = 24;
+
 const PROMPT = `You are a news aggregator AI. I'm giving you headlines and snippets from 4 news sources from the last 24 hours.
 
 Organize these news stories by COUNTRY (the country the story is about, not where the source is from). For each country, provide:
@@ -55,9 +58,9 @@ export async function summarizeNews(headlines: string): Promise<string> {
 
   const genAI = new GoogleGenerativeAI(apiKey);
   // Google retires pinned versions (gemini-2.0-flash now returns 404), so use the
-  // "latest" alias. Flash-Lite answers this prompt in about 4s.
+  // "latest" alias. Flash-Lite was the fastest option tested.
   const model = genAI.getGenerativeModel({ model: MODEL });
-  const PER_CALL_TIMEOUT = 8_000; // 8s to stay within Vercel Hobby 10s function limit
+  const PER_CALL_TIMEOUT = 12_000; // 24 headlines take about 6s
 
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {

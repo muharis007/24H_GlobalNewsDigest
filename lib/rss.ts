@@ -88,10 +88,14 @@ export async function fetchAllFeeds(): Promise<{ items: RawHeadline[]; feedResul
     })
   );
 
+  // Take one headline from each source in turn. Only the first few are sent to the AI,
+  // so listing one feed after another would leave most sources out of the summaries.
+  const feeds = results.map((result) => (result.status === "fulfilled" ? result.value : []));
+  const longest = Math.max(...feeds.map((feed) => feed.length));
   const headlines: RawHeadline[] = [];
-  for (const result of results) {
-    if (result.status === "fulfilled") {
-      headlines.push(...result.value);
+  for (let i = 0; i < longest; i++) {
+    for (const feed of feeds) {
+      if (feed[i]) headlines.push(feed[i]);
     }
   }
 

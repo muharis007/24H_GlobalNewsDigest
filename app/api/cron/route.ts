@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchAllFeeds } from "@/lib/rss";
-import { summarizeNews } from "@/lib/gemini";
+import { summarizeNews, SUMMARY_HEADLINES } from "@/lib/gemini";
 import { getCachedData, setCachedData } from "@/lib/cache";
 import { NewsData } from "@/types/news";
 
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ status: "error", reason: "no_headlines" });
     }
 
-    const capped = headlines.slice(0, 15);
+    const capped = headlines.slice(0, SUMMARY_HEADLINES);
     const formatted = capped
       .map((h, i) => `${i + 1}. [${h.source}] ${h.title}\n   ${h.description}`)
       .join("\n\n");
