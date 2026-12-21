@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 
 const ROTATING_MESSAGES = [
   "Scanning RSS feeds...",
-  "Reading ARY News...",
-  "Reading Geo TV...",
-  "Reading Arab News...",
-  "Reading BBC...",
-  "Sending to Gemini AI...",
+  "Reading BBC News...",
+  "Reading Al Jazeera...",
+  "Reading Africanews...",
+  "Reading MercoPress...",
+  "Summarizing with AI...",
   "Categorizing by country...",
   "Almost there...",
 ];

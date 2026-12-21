@@ -1,9 +1,10 @@
 import { Redis } from "@upstash/redis";
 import { NewsData } from "@/types/news";
 
-const CACHE_TTL = 5 * 60 * 60; // 5 hours in seconds (1h buffer before 6h cron cycle)
+export const CACHE_TTL = 5 * 60 * 60; // seconds
 const CACHE_KEY = "newsglobe:cache";
 const SNAPSHOTS_KEY = "newsglobe:snapshots";
+const LOCK_KEY = "newsglobe:refresh-lock";
 const MAX_SNAPSHOTS = 12;
 
 interface CacheEntry {
@@ -43,6 +44,10 @@ export async function getCachedData(): Promise<NewsData | null> {
   }
 }
 
+export function isFresh(data: NewsData): boolean {
+  return Date.now() - new Date(data.updated_at).getTime() < CACHE_TTL * 1000;
+}
+
 export async function getCachedDataStale(): Promise<NewsData | null> {
   try {
     const redis = getRedis();
@@ -70,6 +75,25 @@ export async function setCachedData(data: NewsData): Promise<void> {
     await redis.ltrim(SNAPSHOTS_KEY, 0, MAX_SNAPSHOTS - 1);
   } catch (err) {
     console.error("[Cache] setCachedData error:", err);
+  }
+}
+
+/** Lets only one refresh run at a time. The lock expires by itself if a refresh dies. */
+export async function acquireRefreshLock(): Promise<"acquired" | "busy" | "unavailable"> {
+  try {
+    const redis = getRedis();
+    if (!redis) return "unavailable";
+    return (await redis.set(LOCK_KEY, "1", { nx: true, ex: 60 })) ? "acquired" : "busy";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export async function releaseRefreshLock(): Promise<void> {
+  try {
+    await getRedis()?.del(LOCK_KEY);
+  } catch {
+    // It expires on its own
   }
 }
 
