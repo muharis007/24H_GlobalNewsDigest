@@ -7,10 +7,13 @@ import { Country } from "@/types/news";
 import { getCountryCoords } from "@/lib/countries";
 import { useTheme } from "@/app/contexts/ThemeContext";
 
-const TILE_URLS = {
-  dark: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?language=en",
-  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?language=en",
-};
+// OpenStreetMap's tile policy requires visible attribution:
+// https://operations.osmfoundation.org/policies/tiles/
+// To use another provider, set both variables (they are public and inlined at build time).
+const TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTRIBUTION =
+  process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION ||
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
 interface MapProps {
   countries: Country[];
@@ -24,7 +27,6 @@ export default function Map({ countries, selectedCountry, onSelectCountry, heatm
   const { mode } = useTheme();
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.CircleMarker[]>([]);
-  const tileRef = useRef<L.TileLayer | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,27 +49,23 @@ export default function Map({ countries, selectedCountry, onSelectCountry, heatm
       worldCopyJump: false,
     });
 
-    tileRef.current = L.tileLayer(TILE_URLS[mode], {
+    L.tileLayer(TILE_URL, {
+      attribution: TILE_ATTRIBUTION,
       maxZoom: 8,
       noWrap: true,
       bounds: bounds,
     }).addTo(mapRef.current);
 
     L.control.zoom({ position: "bottomright" }).addTo(mapRef.current);
+    // Bottom left keeps the attribution clear of the mobile sidebar and chat buttons
+    L.control.attribution({ position: "bottomleft", prefix: false }).addTo(mapRef.current);
 
     return () => {
       mapRef.current?.remove();
       mapRef.current = null;
-      tileRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Swap tile layer when theme mode changes
-  useEffect(() => {
-    if (!mapRef.current || !tileRef.current) return;
-    tileRef.current.setUrl(TILE_URLS[mode]);
-  }, [mode]);
 
   useEffect(() => {
     if (!mapRef.current) return;

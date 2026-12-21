@@ -50,8 +50,8 @@ Built with Next.js 14, TypeScript, Leaflet, Tailwind CSS, and Upstash Redis.
 | Framework | Next.js 14 (App Router) |
 | Language | TypeScript |
 | Styling | Tailwind CSS 3.4 |
-| Map | Leaflet, CartoDB tile layers |
-| AI | Google Gemini 2.5 Flash (fallback: 2.0 Flash) |
+| Map | Leaflet, OpenStreetMap tiles (configurable) |
+| AI | Google Gemini Flash-Lite (summaries), 2.5 Flash (chat, translation) |
 | Cache | Upstash Redis |
 | RSS | rss-parser |
 | Streaming | Server-Sent Events (ReadableStream) |

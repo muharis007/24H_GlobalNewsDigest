@@ -45,9 +45,17 @@ body {
 [data-theme="dark"] .leaflet-tile-pane {
   filter: invert(1) hue-rotate(200deg) brightness(0.8) contrast(1.15) saturate(1.4);
 }
+/* Mute the tiles so the story markers stand out */
 [data-theme="light"] .leaflet-tile-pane {
-  filter: none;
+  filter: saturate(0.35) brightness(1.04);
 }
+
+.leaflet-control-attribution {
+  background: var(--surface) !important;
+  color: var(--text-dim) !important;
+  font-size: 10px !important;
+}
+.leaflet-control-attribution a { color: var(--accent) !important; }
 
 .pulse-marker {
   animation: pulse-glow 2s ease-in-out infinite;

@@ -8,9 +8,10 @@ interface SidebarProps {
   selectedCountry: string | null;
   onSelectCountry: (code: string | null) => void;
   favoriteCountries?: string[];
+  unsummarized?: boolean;
 }
 
-export default function Sidebar({ countries, selectedCountry, onSelectCountry, favoriteCountries = [] }: SidebarProps) {
+export default function Sidebar({ countries, selectedCountry, onSelectCountry, favoriteCountries = [], unsummarized = false }: SidebarProps) {
   const selected = countries.find((c) => c.code === selectedCountry);
 
   const favSet = new Set(favoriteCountries);
@@ -26,7 +27,7 @@ export default function Sidebar({ countries, selectedCountry, onSelectCountry, f
       {/* AI Disclaimer */}
       <div className="px-3 py-1.5 shrink-0 text-center" style={{ background: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
         <p className="font-data text-[9px] uppercase tracking-[0.1em]" style={{ color: "var(--text-dim)" }}>
-          AI-generated content -- Verify with original sources
+          {unsummarized ? "Original headlines from each source" : "AI-generated content -- Verify with original sources"}
         </p>
       </div>
 
@@ -54,7 +55,7 @@ export default function Sidebar({ countries, selectedCountry, onSelectCountry, f
           {/* Story list */}
           <div className="flex-1 overflow-y-auto px-4">
             {selected.stories.map((story, i) => (
-              <StoryCard key={i} story={story} isLead={i === 0} />
+              <StoryCard key={i} story={story} isLead={i === 0} unsummarized={unsummarized} />
             ))}
           </div>
         </>

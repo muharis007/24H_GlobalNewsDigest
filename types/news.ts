@@ -28,6 +28,8 @@ export interface Country {
 export interface NewsData {
   countries: Country[];
   updated_at: string;
+  /** True when stories are raw RSS headlines rather than AI summaries. */
+  unsummarized?: boolean;
 }
 
 export interface CountryCoord {

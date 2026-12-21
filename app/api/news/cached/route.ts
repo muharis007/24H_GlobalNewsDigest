@@ -8,5 +8,6 @@ export async function GET() {
   if (data) {
     return NextResponse.json({ ...data, cached: true });
   }
-  return NextResponse.json({ error: "No cached data available" }, { status: 404 });
+  // An empty cache is a normal state, not an error
+  return NextResponse.json({ countries: [], cached: false });
 }

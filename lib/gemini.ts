@@ -1,5 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
+const MODEL = "gemini-flash-lite-latest";
+
 const PROMPT = `You are a news aggregator AI. I'm giving you headlines and snippets from 4 news sources from the last 24 hours.
 
 Organize these news stories by COUNTRY (the country the story is about, not where the source is from). For each country, provide:
@@ -52,8 +54,9 @@ export async function summarizeNews(headlines: string): Promise<string> {
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  // Use only gemini-2.0-flash — fastest model, fits within Vercel Hobby 10s limit
-  const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  // Google retires pinned versions (gemini-2.0-flash now returns 404), so use the
+  // "latest" alias. Flash-Lite answers this prompt in about 4s.
+  const model = genAI.getGenerativeModel({ model: MODEL });
   const PER_CALL_TIMEOUT = 8_000; // 8s to stay within Vercel Hobby 10s function limit
 
   let lastError: Error | null = null;
@@ -62,7 +65,7 @@ export async function summarizeNews(headlines: string): Promise<string> {
       if (attempt > 0) {
         console.log(`[Gemini] Retry attempt ${attempt + 1}...`);
       }
-      console.log(`[Gemini] gemini-2.0-flash attempt ${attempt + 1}`);
+      console.log(`[Gemini] ${MODEL} attempt ${attempt + 1}`);
       const result = await Promise.race([
         model.generateContent(PROMPT + headlines),
         new Promise<never>((_, reject) =>

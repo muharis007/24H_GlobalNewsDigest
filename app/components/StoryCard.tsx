@@ -33,9 +33,10 @@ const LANGUAGES = [
 interface StoryCardProps {
   story: Story;
   isLead?: boolean;
+  unsummarized?: boolean;
 }
 
-export default function StoryCard({ story, isLead }: StoryCardProps) {
+export default function StoryCard({ story, isLead, unsummarized }: StoryCardProps) {
   const badgeColor = CATEGORY_COLORS[story.category] || CATEGORY_COLORS.other;
   const sourceColor = SOURCE_COLORS[story.source] || "#94a3b8";
   const [translated, setTranslated] = useState<string | null>(null);
@@ -166,7 +167,7 @@ export default function StoryCard({ story, isLead }: StoryCardProps) {
       <div className="mt-2 flex items-center gap-2 flex-wrap">
         <button
           onClick={async () => {
-            const text = `${story.headline}\n${story.summary}${story.link ? `\n${story.link}` : ""}\n\n(AI-generated summary via NewsGlobe)`;
+            const text = `${story.headline}\n${story.summary}${story.link ? `\n${story.link}` : ""}\n\n(${unsummarized ? "Via" : "AI-generated summary via"} NewsGlobe)`;
             if (navigator.share) {
               try { await navigator.share({ title: story.headline, text }); } catch {}
             } else {
@@ -187,7 +188,7 @@ export default function StoryCard({ story, isLead }: StoryCardProps) {
               speechSynthesis.cancel();
               setSpeaking(false);
             } else {
-              const utter = new SpeechSynthesisUtterance(`${story.headline}. ${story.summary}. Note: this is an AI-generated summary.`);
+              const utter = new SpeechSynthesisUtterance(`${story.headline}. ${story.summary}.${unsummarized ? "" : " Note: this is an AI-generated summary."}`);
               utter.rate = 0.9;
               utter.onend = () => setSpeaking(false);
               utter.onerror = () => setSpeaking(false);

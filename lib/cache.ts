@@ -18,6 +18,10 @@ function getRedis(): Redis | null {
   return new Redis({
     url: process.env.UPSTASH_REDIS_REST_URL.trim(),
     token: process.env.UPSTASH_REDIS_REST_TOKEN.trim(),
+    // The cache is optional: if it is unreachable, fail fast. The client's default
+    // retries add about 5s to every call.
+    retry: false,
+    signal: () => AbortSignal.timeout(2_000),
   });
 }
 
