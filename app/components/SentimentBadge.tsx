@@ -25,7 +25,7 @@ export function SentimentBadge({ sentiment }: { sentiment?: Sentiment }) {
 export function SentimentLegend() {
   return (
     <div
-      className="absolute bottom-3 left-3 z-40 px-3 py-2 flex items-center gap-3 backdrop-blur"
+      className="absolute bottom-7 left-3 z-40 px-3 py-2 flex items-center gap-3 backdrop-blur"
       style={{ background: "var(--surface)", opacity: 0.9, border: "1px solid var(--border)" }}
     >
       <span className="font-data text-[10px] uppercase tracking-[0.1em]" style={{ color: "var(--text-dim)" }}>Sentiment:</span>

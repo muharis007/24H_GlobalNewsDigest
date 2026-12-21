@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://24-h-global-news-digest.vercel.app"),
   title: "NewsGlobe -- 24H Global News Intelligence",
   description:
-    "AI-powered global news dashboard. Scans ARY News, Geo TV, Arab News & BBC every few hours, summarizes by country using AI, and displays on an interactive world map.",
+    "AI-powered global news dashboard. Scans ARY News, Geo TV, Arab News & BBC every day, summarizes by country using AI, and displays on an interactive world map.",
   keywords: ["news", "global news", "AI news", "news dashboard", "world news", "news map"],
   authors: [{ name: "Muhammad Haris" }],
   openGraph: {

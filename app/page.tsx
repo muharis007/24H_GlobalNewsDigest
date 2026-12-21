@@ -16,6 +16,12 @@ import TrendPanel from "./components/TrendPanel";
 import Preferences, { UserPrefs, loadPrefs } from "./components/Preferences";
 import NewsChat from "./components/NewsChat";
 import { NewsData } from "@/types/news";
+import { headlinesToNewsData } from "@/lib/headlines";
+
+// Upper bounds on each request, so a slow backend never leaves the visitor waiting
+const CACHE_TIMEOUT_MS = 4_000;
+const RSS_TIMEOUT_MS = 10_000;
+const SUMMARY_TIMEOUT_MS = 25_000;
 
 const Map = dynamic(() => import("./components/Map"), { ssr: false });
 
@@ -49,7 +55,7 @@ export default function Home() {
     try {
       // Step 1: Check server-side cache first (Redis) — avoids unnecessary RSS + Gemini calls
       try {
-        const cachedRes = await fetch("/api/news/cached");
+        const cachedRes = await fetch("/api/news/cached", { signal: AbortSignal.timeout(CACHE_TIMEOUT_MS) });
         if (cachedRes.ok) {
           const cachedText = await cachedRes.text();
           const cachedData = JSON.parse(cachedText);
@@ -64,7 +70,7 @@ export default function Home() {
 
       // Step 2: No cached data — fetch RSS feeds
       setLiveStatus("Fetching RSS feeds...");
-      const rssRes = await fetch("/api/rss");
+      const rssRes = await fetch("/api/rss", { signal: AbortSignal.timeout(RSS_TIMEOUT_MS) });
       let rssData;
       try {
         const rssText = await rssRes.text();
@@ -98,40 +104,32 @@ export default function Home() {
         return;
       }
 
-      setLiveStatus(`Got ${rssData.count} headlines. Summarizing with AI...`);
+      // Show the headlines straight away; AI summaries replace them when ready
+      const headlineData = headlinesToNewsData(rssData.items);
+      setData((current) => current ?? headlineData);
+      setLiveStatus("Showing the latest headlines while AI summaries are prepared...");
 
-      const summaryRes = await fetch("/api/summarize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ headlines: rssData.items }),
-      });
-      let newsResult;
+      // The server already falls back to cached results, so if this fails the
+      // headlines (or the previous data, on a refresh) stay on screen.
       try {
-        const summaryText = await summaryRes.text();
-        newsResult = JSON.parse(summaryText);
-      } catch {
-        console.error("[NewsGlobe] Summarize response not JSON:", summaryRes.status);
-        newsResult = { error: `AI summarization failed (${summaryRes.status})`, countries: [] };
-      }
-
-      if (newsResult.error && !newsResult.countries?.length) {
-        const cached = await fetch("/api/news/cached");
-        if (cached.ok) {
-          const cachedData = await cached.json();
-          if (cachedData.countries?.length > 0) {
-            setData(cachedData);
-          }
+        const summaryRes = await fetch("/api/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ headlines: rssData.items }),
+          signal: AbortSignal.timeout(SUMMARY_TIMEOUT_MS),
+        });
+        const newsResult = JSON.parse(await summaryRes.text());
+        if (!newsResult.countries?.length) {
+          throw new Error(newsResult.error || `Empty summary (${summaryRes.status})`);
         }
-        setError(newsResult.error);
-        return;
-      }
-
-      if (newsResult.error) {
-        setError(newsResult.error);
-      }
-
-      if (newsResult.countries?.length > 0) {
         setData(newsResult);
+        if (newsResult.error) {
+          console.warn("[NewsGlobe] Summarize fell back to cache:", newsResult.error);
+          setError("AI summaries could not be refreshed. Showing cached data.");
+        }
+      } catch (err) {
+        console.warn("[NewsGlobe] Summarize failed:", err);
+        setError("AI summaries are unavailable right now. Showing the latest available news.");
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Unknown error";
@@ -203,14 +201,19 @@ export default function Home() {
       {/* AI Disclaimer */}
       <div className="px-4 py-1.5 text-center shrink-0" style={{ background: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
         <p className="font-data text-[9px] uppercase tracking-[0.1em]" style={{ color: "var(--text-dim)" }}>
-          Content is generated using AI and may contain inaccuracies -- Verify important information with original sources.
+          {data?.unsummarized
+            ? "Showing original headlines, sorted by country automatically -- Follow the links for full stories."
+            : "Content is generated using AI and may contain inaccuracies -- Verify important information with original sources."}
         </p>
       </div>
+
+      {/* Headlines are up; summaries still loading */}
+      {loading && data && liveStatus && <ErrorBanner type="info" message={liveStatus} />}
 
       {/* Error Banner */}
       {error && !loading && (
         <ErrorBanner
-          type={error.includes("cached") || error.includes("quota") ? "warning" : "error"}
+          type={error.includes("Showing") ? "warning" : "error"}
           message={error}
           dismissible
           onDismiss={() => setError(null)}
@@ -265,7 +268,7 @@ export default function Home() {
           {/* Sentiment legend */}
           {mapMode === "sentiment" && data && <SentimentLegend />}
 
-          {loading && <LoadingOverlay status={liveStatus} startedAt={fetchStartedAt ?? undefined} />}
+          {loading && !data && <LoadingOverlay status={liveStatus} startedAt={fetchStartedAt ?? undefined} />}
 
           {/* Mobile sidebar toggle */}
           {data && (
@@ -305,6 +308,7 @@ export default function Home() {
             selectedCountry={selectedCountry}
             onSelectCountry={handleSelectCountry}
             favoriteCountries={prefs.favoriteCountries}
+            unsummarized={data?.unsummarized}
           />
         </div>
       </div>

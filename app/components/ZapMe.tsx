@@ -179,7 +179,7 @@ export default function ZapMe({ news, onClose }: ZapMeProps) {
               {totalStories} stories in ~{readingMinutes} min
             </p>
             <p className="font-data text-[9px] mt-0.5 uppercase tracking-[0.1em]" style={{ color: "var(--text-dim)" }}>
-              AI-generated summaries -- Verify with original sources
+              {news.unsummarized ? "Original headlines from each source" : "AI-generated summaries -- Verify with original sources"}
             </p>
           </div>
           <div className="flex items-center gap-2">

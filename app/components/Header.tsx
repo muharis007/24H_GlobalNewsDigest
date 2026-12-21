@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 
 interface HeaderProps {
@@ -37,6 +37,13 @@ export default function Header({ updatedAt, storyCount, countryCount, loading, h
   const { mode, toggleMode } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // The page is prerendered at build time, so the date must be set in the browser;
+  // rendering it on the server causes a hydration mismatch.
+  const [edition, setEdition] = useState<{ date: string; label: string } | null>(null);
+  useEffect(() => {
+    setEdition({ date: getDateLine(), label: getEditionLabel() });
+  }, []);
+
   const disabledClass = !hasNews
     ? "opacity-[0.35] cursor-not-allowed pointer-events-none"
     : "";
@@ -70,9 +77,15 @@ export default function Header({ updatedAt, storyCount, countryCount, loading, h
         }}
       >
         <p className="font-data text-[10px] tracking-[0.15em] uppercase" style={{ color: "var(--text-dim)" }}>
-          {getDateLine()}
-          <span className="mx-2" style={{ color: "var(--border)" }}>//</span>
-          {getEditionLabel()}
+          {edition ? (
+            <>
+              {edition.date}
+              <span className="mx-2" style={{ color: "var(--border)" }}>//</span>
+              {edition.label}
+            </>
+          ) : (
+            "\u00a0"
+          )}
           {storyCount > 0 && (
             <>
               <span className="mx-2" style={{ color: "var(--border)" }}>//</span>

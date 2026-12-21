@@ -37,7 +37,7 @@ Built with Next.js 14, TypeScript, Leaflet, Tailwind CSS, and Upstash Redis.
 
 ### Infrastructure
 - **Upstash Redis Caching** — Shared server-side cache via Upstash Redis. 24-hour fresh TTL with 7-day expiry. Stale data served as fallback on API errors. All devices/browsers see the same cached data.
-- **Vercel Cron Jobs** — Automatic background news refresh (configured for every 6 hours) so the cache stays fresh without requiring a visitor to trigger it.
+- **Vercel Cron Jobs** — Automatic background news refresh (configured for once a day) so the cache stays fresh without requiring a visitor to trigger it.
 - **Graceful Degradation** — Stale cache fallback on errors, per-feed resilience via `Promise.allSettled`, Gemini model fallback chain (2.5 Flash → 2.0 Flash), lenient JSON parsing, and story deduplication.
 - **Responsive Design** — Mobile sidebar (bottom sheet with grab handle), hamburger menu, and touch-friendly map controls.
 
@@ -50,8 +50,8 @@ Built with Next.js 14, TypeScript, Leaflet, Tailwind CSS, and Upstash Redis.
 | Framework | Next.js 14 (App Router) |
 | Language | TypeScript |
 | Styling | Tailwind CSS 3.4 |
-| Map | Leaflet, CartoDB tile layers |
-| AI | Google Gemini 2.5 Flash (fallback: 2.0 Flash) |
+| Map | Leaflet, OpenStreetMap tiles (configurable) |
+| AI | Google Gemini Flash-Lite (summaries), 2.5 Flash (chat, translation) |
 | Cache | Upstash Redis |
 | RSS | rss-parser |
 | Streaming | Server-Sent Events (ReadableStream) |
@@ -107,7 +107,7 @@ Open [http://localhost:3000](http://localhost:3000).
    - `UPSTASH_REDIS_REST_TOKEN`
 4. Deploy — the cron job (`vercel.json`) will be automatically registered
 
-> **Note:** On the Vercel Hobby (free) plan, cron jobs run once per day. Upgrade to Pro for the full every-6-hours schedule.
+> **Note:** The Vercel Hobby (free) plan only allows daily cron jobs, and deployments fail if `vercel.json` asks for more. On Pro, you can use a schedule such as `0 */6 * * *`.
 
 ---
 
@@ -155,14 +155,14 @@ lib/
 types/
   news.ts                   TypeScript interfaces (Story, Country, NewsData, etc.)
   css.d.ts                  CSS module type declarations
-vercel.json                 Cron job configuration (every 6 hours)
+vercel.json                 Cron job configuration (daily)
 ```
 
 ---
 
 ## How It Works
 
-1. **Cron or visitor triggers a fetch** — Vercel Cron runs the pipeline automatically (daily on Hobby, every 6h on Pro). If the cache has expired when a user visits, the client triggers it instead.
+1. **Cron or visitor triggers a fetch** — Vercel Cron runs the pipeline automatically (once a day). If the cache has expired when a user visits, the client triggers it instead.
 2. **Cache-first loading** — On page load, the client checks `/api/news/cached` for existing Redis data. If found, it's displayed instantly with no API calls.
 3. **RSS aggregation** — If no cache exists, RSS feeds from 4 international sources are fetched in parallel with per-feed error isolation.
 4. **AI summarization** — Headlines are sent to Gemini with a structured prompt requesting country mapping, categorization, sentiment analysis, and breaking news detection.
